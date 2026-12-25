@@ -23,12 +23,18 @@ function isVisible(member) {
   return member.invisible !== '1';
 }
 
+function toArray(value) {
+  return Array.isArray(value) ? value : [value];
+}
+
 function SonosSystem(settings) {
   settings = Object.assign({}, settings);
   let _this = this;
   let listener;
   let playerCache = {};
   let subCache = {};
+  // UUIDs of devices whose view of the topology turned out to be unusable
+  let rejectedSources = new Set();
   restart();
 
   function queueChange(uuid) {
@@ -74,19 +80,46 @@ function SonosSystem(settings) {
     return players;
   }
 
+  // A device that lost contact with the household (seen with a Sonos Boost)
+  // reports every other player as an "orphan" group without coordinator.
+  // Returns true if we moved on to one of the players it listed instead.
+  function switchTopologySource(uuid, visibleZones) {
+    if (visibleZones.length === 0 || visibleZones.some((zone) => zone.$attrs.coordinator)) {
+      return false;
+    }
+
+    const candidates = visibleZones
+      .reduce((all, zone) => all.concat(toArray(zone.zonegroupmember)), [])
+      .filter((member) => isVisible(member) && member.location &&
+        member.uuid !== uuid && !rejectedSources.has(member.uuid));
+
+    if (candidates.length === 0) return false;
+
+    rejectedSources.add(uuid);
+    const next = candidates[0];
+    logger.warn(`${uuid} reports a topology without coordinators, using ${next.zonename} (${next.uuid}) instead`);
+    _this.subscriber.dispose();
+    subscribeToTopology(new URL(next.location).hostname);
+    return true;
+  }
+
   function topologyChange(uuid, topology) {
+    // Late notification from a source we already moved away from
+    if (rejectedSources.has(uuid)) return;
+
+    const visibleZones = topology.filter((zone) => isVisible(zone.zonegroupmember));
+    if (switchTopologySource(uuid, visibleZones)) return;
+
     let players = [];
 
-    let zones = topology
-      .filter((zone) => {
-        return isVisible(zone.zonegroupmember);
-      })
+    let zones = visibleZones
       .map((zone) => {
         let members = getPlayers(zone.zonegroupmember);
         Array.prototype.push.apply(players, members);
 
-        // fix coordinator for members
-        let coordinator = playerCache[zone.$attrs.coordinator];
+        // fix coordinator for members. The reported one can be empty or unknown
+        // (orphaned player), never leave members without a coordinator.
+        let coordinator = playerCache[zone.$attrs.coordinator] || members[0];
         members.forEach((member) => {
           member.coordinator = coordinator;
         });
@@ -94,7 +127,7 @@ function SonosSystem(settings) {
         return {
           coordinator,
           members,
-          uuid: zone.$attrs.coordinator,
+          uuid: zone.$attrs.coordinator || coordinator.uuid,
           id: zone.$attrs.id
         };
       });
@@ -118,6 +151,18 @@ function SonosSystem(settings) {
       });
   }
 
+  function subscribeToTopology(ip) {
+    logger.debug(`Subscribing to player ${ip} for topology events`);
+    const subscriber = new Subscriber(`http://${ip}:1400/ZoneGroupTopology/Event`, listener.endpoint());
+    _this.subscriber = subscriber;
+    subscriber.once('dead', (err) => {
+      if (_this.subscriber !== subscriber) return;
+      logger.error(err);
+      subscriber.dispose();
+      restart();
+    });
+  }
+
   function init(info) {
     if (settings.household && info.household !== settings.household) {
       ssdp.once('found', init);
@@ -137,15 +182,7 @@ function SonosSystem(settings) {
         listener.on('queue-change', queueChange);
         listener.on('list-change', listChange);
         listener.on('topology', topologyChange);
-        listener.on('listening', (port) => {
-          logger.debug(`Subscribing to player ${info.ip} for topology events`);
-          _this.subscriber = new Subscriber(`http://${info.ip}:1400/ZoneGroupTopology/Event`, listener.endpoint());
-          _this.subscriber.once('dead', (err) => {
-            logger.error(err);
-            _this.subscriber.dispose();
-            restart();
-          });
-        });
+        listener.on('listening', () => subscribeToTopology(info.ip));
       })
       .catch((e) => {
         console.error(e);
@@ -160,6 +197,7 @@ function SonosSystem(settings) {
     listener = undefined;
     playerCache = {};
     subCache = {};
+    rejectedSources = new Set();
     ssdp.start();
     ssdp.once('found', init);
   }

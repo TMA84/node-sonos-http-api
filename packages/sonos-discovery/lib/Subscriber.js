@@ -12,13 +12,17 @@ function Subscriber(subscribeUrl, notificationUrl, _subscriptionInterval, _retry
   let sid;
   let timer;
   let errorCount = 0;
+  let disposed = false;
 
   // This is configurable just for testing purposes
   const subscriptionInterval = _subscriptionInterval || DEFAULT_SUBSCRIPTION_INTERVAL;
   const retryInterval = _retryInterval || DEFAULT_RETRY_INTERVAL;
 
   this.dispose = function dispose() {
+    disposed = true;
     clearTimeout(timer);
+    // Nothing to cancel yet. If a SUBSCRIBE is in flight, it is cancelled once answered.
+    if (!sid) return;
     request({
       headers: {
         SID: sid
@@ -53,9 +57,14 @@ function Subscriber(subscribeUrl, notificationUrl, _subscriptionInterval, _retry
       type: 'stream'
     }).then((res) => {
       sid = res.headers.sid;
+      if (disposed) {
+        _this.dispose();
+        return;
+      }
       timer = setTimeout(subscribe, subscriptionInterval * 500);
       errorCount = 0;
     }).catch((e) => {
+      if (disposed) return;
       logger.warn(`resubscribing to sid ${sid} failed`, e);
       sid = null;
       errorCount++;

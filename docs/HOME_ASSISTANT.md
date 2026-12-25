@@ -51,6 +51,7 @@ Place audio clips (MP3, WAV) in:
 - **Ingress**: Web UI accessible from the HA sidebar without exposing ports
 - **Host network**: Sonos SSDP discovery works automatically
 - **Watchdog**: Auto-restarts if the server becomes unresponsive
+- **Custom port**: A port set under *Network* is served in addition to 5005, which stays open for Ingress
 - **Panel icon**: 🔊 in the sidebar for quick access
 
 ## Using with Automations

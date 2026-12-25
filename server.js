@@ -123,3 +123,16 @@ server.on('error', (err) => {
 
   process.exit(1);
 });
+
+// Additional http port, set by the Home Assistant add-on when the user picked a
+// port other than the default. A failure here must not take down the main server.
+const extraPort = Number(process.env.SONOS_HTTP_API_EXTRA_PORT);
+if (Number.isInteger(extraPort) && extraPort > 0 && extraPort <= 65535 && extraPort !== Number(settings.port)) {
+  const extraServer = http.createServer(requestHandler);
+  extraServer.on('error', (err) => {
+    logger.error(`Could not listen on additional port ${extraPort}:`, err.message);
+  });
+  extraServer.listen(extraPort, host, () => {
+    logger.info('http server also listening on', host, 'port', extraPort);
+  });
+}
