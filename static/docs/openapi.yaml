@@ -11,7 +11,8 @@ info:
     url: https://github.com/TMA84/node-sonos-http-api/blob/master/LICENSE.md
 
 servers:
-  - url: /
+  # Relative to this file, so it also works behind Home Assistant Ingress
+  - url: ../
     description: Local Sonos HTTP API server
 
 tags:

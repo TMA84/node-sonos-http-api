@@ -58,6 +58,24 @@ describe('action dispatch', () => {
     });
   });
 
+  it('dispatches global actions with values', async () => {
+    const api = createApi();
+    api.registerAction('sayall', (player, values) => ({ room: player.roomName, values }));
+
+    expect(await request(api, '/SayAll/hello/en')).toEqual({
+      status: 200,
+      body: { room: 'Any', values: ['hello', 'en'] },
+    });
+  });
+
+  it.each(['/Nowhere/play', '/constructor/x'])('returns 404 for unknown player in %s', async (url) => {
+    const api = createApi();
+    api.registerAction('play', () => ({}));
+    const { status, body } = await request(api, url);
+    expect(status).toBe(404);
+    expect(body.error).toMatch(/not found/);
+  });
+
   it('returns 400 for unknown actions', async () => {
     const { status } = await request(createApi(), '/doesnotexist');
     expect(status).toBe(400);

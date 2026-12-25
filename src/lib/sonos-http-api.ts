@@ -110,8 +110,9 @@ class HttpAPI implements ActionApi {
       opt.action = (params[1] || '').toLowerCase();
       opt.values = params.splice(2);
     } else {
-      // Check if the first param was intended as a player name (has a second param as action)
-      if (params.length > 1) {
+      // More than one param and no known action first: it was intended as a player
+      // name. Otherwise it is a global action with values, e.g. /sayall/{text}.
+      if (params.length > 1 && !this.hasAction(params[0].toLowerCase())) {
         // The user specified a player name that doesn't exist
         sendResponse(res, 404, { status: 'error', error: `Player "${playerName}" not found` });
         return;
