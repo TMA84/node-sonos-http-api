@@ -34,5 +34,14 @@ if [ -d "${CONFIG_DIR}/clips" ]; then
   ln -s "${CONFIG_DIR}/clips" /app/static/clips
 fi
 
+# The Home Assistant watchdog checks the port configured under "Network". With
+# host networking nothing maps it to 5005 for us, so the server has to listen on
+# it as well. 5005 itself stays open because Ingress depends on it.
+HOST_PORT=$(bashio::api.supervisor GET /addons/self/info false '.network["5005/tcp"] // empty') || HOST_PORT=""
+if [[ "${HOST_PORT}" =~ ^[0-9]+$ ]] && [ "${HOST_PORT}" -ne 5005 ]; then
+  bashio::log.info "Also listening on configured port ${HOST_PORT}"
+  export SONOS_HTTP_API_EXTRA_PORT="${HOST_PORT}"
+fi
+
 bashio::log.info "Starting Sonos HTTP API on port 5005"
 exec node /app/server.js
