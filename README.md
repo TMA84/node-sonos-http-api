@@ -34,7 +34,7 @@ A lightweight HTTP API for controlling Sonos speakers on your local network. Sen
 - Zone grouping and ungrouping
 - Favorites, playlists, and presets
 - Modern web UI with live zone status and play/pause/skip controls
-- Interactive API documentation (Swagger UI)
+- API console: pick a room, try any command and copy its address
 - Auto-refresh zone status every 10 seconds
 - Dark mode (follows system preference)
 - Responsive design, WCAG 2.1 AA accessible

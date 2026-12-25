@@ -4,7 +4,7 @@ import path from 'node:path';
 
 /**
  * Validates total landing page weight is under 100KB.
- * Measures combined size of index.html + css/styles.css + js/zones.js + sonos-icon.png.
+ * Measures combined size of index.html + css/styles.css + js/zones.js + sonos-icon.png + font.
  * Validates: Requirements 7.1, 7.2, 7.3
  */
 
@@ -17,6 +17,7 @@ const landingPageAssets = [
   'css/styles.css',
   'js/zones.js',
   'sonos-icon.png',
+  'fonts/familjen-grotesk.woff2',
 ];
 
 describe('Landing page weight budget (Requirements 7.1, 7.2, 7.3)', () => {
@@ -53,8 +54,8 @@ describe('Landing page weight budget (Requirements 7.1, 7.2, 7.3)', () => {
     for (const asset of landingPageAssets) {
       const filePath = path.join(staticDir, asset);
       const content = fs.readFileSync(filePath);
-      // Verify files are readable (not compiled/binary except PNG)
-      if (!asset.endsWith('.png')) {
+      // Verify files are readable (not compiled/binary except image and font)
+      if (!/\.(png|woff2)$/.test(asset)) {
         const text = content.toString('utf-8');
         expect(text.length).toBeGreaterThan(0);
       }

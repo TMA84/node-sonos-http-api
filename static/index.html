@@ -3,85 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sonos HTTP API</title>
+  <title>Rooms - Sonos HTTP API</title>
+  <link rel="icon" href="./sonos-icon.png">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
   <header class="page-header" role="banner">
-    <div class="container cluster">
-      <div class="cluster">
-        <img src="./sonos-icon.png" alt="Sonos logo" width="64" height="64">
-        <h1>Sonos HTTP API</h1>
-      </div>
+    <div class="container">
+      <img src="./sonos-icon.png" alt="" width="36" height="36">
+      <h1>Sonos HTTP API</h1>
       <nav role="navigation" aria-label="Main navigation">
-        <a href="./docs/" class="btn btn-primary">API Documentation</a>
+        <a href="./" aria-current="page">Rooms</a>
+        <a href="./docs/">Commands</a>
       </nav>
     </div>
   </header>
 
   <main class="page-main" role="main">
-    <div class="container stack-lg">
-      <section id="zones" aria-label="Discovered Zones">
+    <div class="container">
+      <p id="notice" class="notice" role="alert"></p>
+
+      <section id="zones" aria-label="Rooms">
         <h2>Zones</h2>
         <noscript>
-          <p>JavaScript is disabled. View zone data directly at <a href="zones">/zones</a>.</p>
+          <p>Turn on JavaScript to control your rooms here, or read the raw data at <a href="zones">/zones</a>.</p>
         </noscript>
       </section>
 
-      <section id="api-reference" aria-label="API Quick Reference">
-        <h2>API Quick Reference</h2>
-        <div class="grid">
-          <div class="card stack-sm">
-            <h3>Info</h3>
-            <ul class="stack-sm">
-              <li><code><a href="zones">/zones</a></code></li>
-              <li><code>/{room}/state</code></li>
-              <li><code><a href="favorites">/favorites</a></code></li>
-              <li><code><a href="playlists">/playlists</a></code></li>
-              <li><code>/{room}/queue</code></li>
-            </ul>
-          </div>
-
-          <div class="card stack-sm">
-            <h3>Global Control</h3>
-            <ul class="stack-sm">
-              <li><code>/lockvolumes</code></li>
-              <li><code>/unlockvolumes</code></li>
-              <li><code>/pauseall</code></li>
-              <li><code>/resumeall</code></li>
-              <li><code>/reindex</code></li>
-              <li><code>/sleep/{timeout}</code></li>
-              <li><code>/sayall/{text}</code></li>
-              <li><code>/clipall/{uri}</code></li>
-            </ul>
-          </div>
-
-          <div class="card stack-sm">
-            <h3>Zone Control</h3>
-            <ul class="stack-sm">
-              <li><code>/{room}/play</code></li>
-              <li><code>/{room}/pause</code></li>
-              <li><code>/{room}/volume/{level}</code></li>
-              <li><code>/{room}/next</code></li>
-              <li><code>/{room}/previous</code></li>
-              <li><code>/{room}/mute</code></li>
-              <li><code>/{room}/unmute</code></li>
-              <li><code>/{room}/seek/{seconds}</code></li>
-              <li><code>/{room}/favorite/{name}</code></li>
-              <li><code>/{room}/playlist/{name}</code></li>
-              <li><code>/{room}/say/{text}</code></li>
-              <li><code>/{room}/clip/{uri}</code></li>
-            </ul>
-          </div>
-        </div>
+      <section class="automate" aria-labelledby="automate-heading">
+        <h2 id="automate-heading">Use it in your automations</h2>
+        <p>Every command is a plain web address. Open it from a browser, a script or your smart home:</p>
+        <pre><code id="example-url">/Kitchen/play</code></pre>
+        <p><a href="./docs/">Find a command and try it</a></p>
       </section>
     </div>
   </main>
 
   <footer class="page-footer" role="contentinfo">
-    <div class="container cluster">
-      <p>Learn more at <a href="https://github.com/TMA84/node-sonos-http-api">GitHub</a></p>
-      <a href="./docs/">API Documentation</a>
+    <div class="container">
+      <a href="https://github.com/TMA84/node-sonos-http-api">Source code and help on GitHub</a>
     </div>
   </footer>
 

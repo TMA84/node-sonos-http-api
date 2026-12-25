@@ -3,20 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sonos API Documentation</title>
-  <link rel="stylesheet" href="./swagger-ui/swagger-ui.css">
+  <title>Commands - Sonos HTTP API</title>
+  <link rel="icon" href="../sonos-icon.png">
+  <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body>
-  <div id="swagger-ui"></div>
-  <script src="./swagger-ui/swagger-ui-bundle.js"></script>
-  <script src="./swagger-ui/swagger-ui-standalone-preset.js"></script>
-  <script>
-    SwaggerUIBundle({
-      url: './openapi.yaml',
-      dom_id: '#swagger-ui',
-      presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
-      layout: 'StandaloneLayout'
-    });
-  </script>
+  <header class="page-header" role="banner">
+    <div class="container">
+      <img src="../sonos-icon.png" alt="" width="36" height="36">
+      <h1>Sonos HTTP API</h1>
+      <nav role="navigation" aria-label="Main navigation">
+        <a href="../">Rooms</a>
+        <a href="./" aria-current="page">Commands</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main" role="main">
+    <div class="container">
+      <div class="console-intro">
+        <h2>Commands</h2>
+        <p>Try a command on your speakers, then copy its address into your automation. For other tools, use the <a href="./openapi.yaml">OpenAPI file</a>.</p>
+      </div>
+      <noscript><p>Turn on JavaScript to run commands here.</p></noscript>
+    </div>
+    <div class="console-bar">
+      <div class="container">
+        <span id="rooms-label" class="console-bar-label">Room</span>
+        <div id="rooms" class="room-options" role="radiogroup" aria-labelledby="rooms-label">Looking for rooms…</div>
+      </div>
+    </div>
+    <div class="container">
+      <div class="console-layout">
+        <div class="console-side">
+          <input id="filter" class="field" type="search" autocomplete="off" placeholder="Find a command" aria-label="Find a command">
+          <nav id="categories" class="console-nav" aria-label="Command categories"></nav>
+        </div>
+        <div>
+          <div id="operations"><p class="loading">Loading commands…</p></div>
+          <p id="no-match" class="empty-message" hidden>No command matches. Try a shorter word, such as volume.</p>
+        </div>
+      </div>
+      <p id="live" class="visually-hidden" role="status"></p>
+    </div>
+  </main>
+
+  <footer class="page-footer" role="contentinfo">
+    <div class="container">
+      <a href="https://github.com/TMA84/node-sonos-http-api">Source code and help on GitHub</a>
+    </div>
+  </footer>
+
+  <script src="../js/vendor/js-yaml.min.js"></script>
+  <script type="module" src="../js/console.js"></script>
 </body>
 </html>

@@ -1,295 +1,62 @@
-openapi: "3.0.3"
+openapi: 3.0.3
 info:
   title: Sonos HTTP API
   description: >
-    A RESTful API for controlling Sonos speakers over your local network.
-    All endpoints use HTTP GET for simplicity and can be triggered from any
-    HTTP client, browser, or home automation system.
-  version: "1.0.0"
+    A RESTful API for controlling Sonos speakers over your local network. All endpoints use HTTP GET
+    for simplicity and can be triggered from any HTTP client, browser, or home automation system.
+  version: 2.0.0
   license:
     name: MIT
     url: https://github.com/TMA84/node-sonos-http-api/blob/master/LICENSE.md
-
 servers:
   # Relative to this file, so it also works behind Home Assistant Ingress
   - url: ../
     description: Local Sonos HTTP API server
-
 tags:
-  - name: info
-    description: Retrieve system information, zone state, and library data
-  - name: global
-    description: Actions that affect all zones or the entire system
   - name: playback
-    description: Play, pause, and track navigation
+    x-displayName: Playback
+    description: Start, stop and move through the music in a room
   - name: volume
-    description: Volume and mute controls
-  - name: queue
-    description: Queue inspection and management
+    x-displayName: Volume and sound
+    description: Loudness, mute and equalizer
+  - name: music
+    x-displayName: Music
+    description: Choose what a room plays
+  - name: announcements
+    x-displayName: Announcements
+    description: Speech and sound clips that interrupt the music
   - name: grouping
-    description: Group and ungroup speakers across zones
-
+    x-displayName: Grouping
+    description: Play the same music in several rooms
+  - name: queue
+    x-displayName: Queue
+    description: See and change what comes next
+  - name: global
+    x-displayName: Whole house
+    description: Commands that affect every room
+  - name: info
+    x-displayName: Information
+    description: Read the current state, nothing changes
+# "x-source" tells the API console where to get the choices for a parameter:
+# rooms, favorites or playlists. test/openapi-actions.test.mjs checks that every
+# path is served by a registered action.
 paths:
-  /zones:
-    get:
-      tags:
-        - info
-      summary: Get all zones
-      description: Returns an array of all discovered Sonos zones with their coordinators and members.
-      operationId: getZones
-      responses:
-        "200":
-          description: An array of zone objects
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Zone"
-
-  /favorites:
-    get:
-      tags:
-        - info
-      summary: Get Sonos favorites
-      description: Returns a list of saved Sonos favorites. Returns titles only by default.
-      operationId: getFavorites
-      responses:
-        "200":
-          description: An array of favorite names
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: string
-                example:
-                  - "Discover Weekly"
-                  - "Chill Vibes"
-                  - "Morning Jazz"
-
-  /playlists:
-    get:
-      tags:
-        - info
-      summary: Get Sonos playlists
-      description: Returns a list of saved Sonos playlists. Returns titles only by default.
-      operationId: getPlaylists
-      responses:
-        "200":
-          description: An array of playlist names
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: string
-                example:
-                  - "Party Mix"
-                  - "Relaxation"
-                  - "Workout"
-
-  /lockvolumes:
-    get:
-      tags:
-        - global
-      summary: Lock all volumes
-      description: >
-        Locks the volume of all players at their current level.
-        Any volume change will be immediately reverted until volumes are unlocked.
-      operationId: lockVolumes
-      responses:
-        "200":
-          description: Volumes locked successfully
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /unlockvolumes:
-    get:
-      tags:
-        - global
-      summary: Unlock all volumes
-      description: Removes the volume lock, allowing volume changes on all players.
-      operationId: unlockVolumes
-      responses:
-        "200":
-          description: Volumes unlocked successfully
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /pauseall:
-    get:
-      tags:
-        - global
-      summary: Pause all zones
-      description: Pauses playback on all currently playing zones immediately.
-      operationId: pauseAll
-      responses:
-        "200":
-          description: All zones paused
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /resumeall:
-    get:
-      tags:
-        - global
-      summary: Resume all zones
-      description: Resumes playback on all zones that were previously paused by pauseall.
-      operationId: resumeAll
-      responses:
-        "200":
-          description: All zones resumed
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /reindex:
-    get:
-      tags:
-        - global
-      summary: Reindex music library
-      description: Triggers a refresh of the Sonos music library share index.
-      operationId: reindex
-      responses:
-        "200":
-          description: Reindex started
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /sleep/{timeout}:
-    get:
-      tags:
-        - global
-      summary: Set sleep timer
-      description: >
-        Sets a sleep timer for the specified number of seconds.
-        Use 0 or "off" to cancel an existing timer.
-      operationId: setSleepTimer
-      parameters:
-        - name: timeout
-          in: path
-          required: true
-          description: Sleep timer duration in seconds, or 0 to cancel
-          schema:
-            type: integer
-          example: 1800
-      responses:
-        "200":
-          description: Sleep timer set
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /preset/{preset}:
-    get:
-      tags:
-        - global
-      summary: Apply a preset
-      description: >
-        Applies a named preset configuration. Presets define speaker grouping,
-        volume levels, and playback URI. If the preset is not found, returns
-        a list of available preset names.
-      operationId: applyPreset
-      parameters:
-        - name: preset
-          in: path
-          required: true
-          description: Name of the preset to apply
-          schema:
-            type: string
-          example: "movie-night"
-      responses:
-        "200":
-          description: Preset applied or list of available presets
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - type: string
-                  - type: array
-                    items:
-                      type: string
-
-  /{room}/state:
-    get:
-      tags:
-        - info
-      summary: Get player state
-      description: Returns the full playback state of the specified room including current track, volume, and play mode.
-      operationId: getPlayerState
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room (URL-encoded if it contains spaces)
-          schema:
-            type: string
-          example: "Living Room"
-      responses:
-        "200":
-          description: Current player state
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PlayerState"
-
-  /{room}/queue:
-    get:
-      tags:
-        - queue
-      summary: Get player queue
-      description: Returns the current playback queue for the specified room.
-      operationId: getQueue
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room (URL-encoded if it contains spaces)
-          schema:
-            type: string
-          example: "Living Room"
-      responses:
-        "200":
-          description: Array of tracks in the queue
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Track"
-
   /{room}/play:
     get:
       tags:
         - playback
       summary: Play
-      description: Starts or resumes playback on the specified room's zone coordinator.
+      description: Starts or resumes the music.
       operationId: play
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room (URL-encoded if it contains spaces)
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Kitchen"
+          example: Living Room
+          x-source: rooms
       responses:
         "200":
           description: Playback started
@@ -297,23 +64,23 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
+                example: success
   /{room}/pause:
     get:
       tags:
         - playback
       summary: Pause
-      description: Pauses playback on the specified room's zone coordinator.
+      description: Pauses the music.
       operationId: pause
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room (URL-encoded if it contains spaces)
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Kitchen"
+          example: Living Room
+          x-source: rooms
       responses:
         "200":
           description: Playback paused
@@ -321,56 +88,23 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
-  /{room}/volume/{level}:
-    get:
-      tags:
-        - volume
-      summary: Set volume
-      description: >
-        Sets the volume for the specified room. Accepts an absolute value (0-100)
-        or a relative adjustment (e.g., +5 or -10).
-      operationId: setVolume
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room (URL-encoded if it contains spaces)
-          schema:
-            type: string
-          example: "Bedroom"
-        - name: level
-          in: path
-          required: true
-          description: "Volume level: absolute (0-100) or relative (+5, -10)"
-          schema:
-            type: string
-          example: "50"
-      responses:
-        "200":
-          description: Volume set
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
+                example: success
   /{room}/next:
     get:
       tags:
         - playback
       summary: Next track
-      description: Skips to the next track in the queue for the specified room.
+      description: Skips to the next track.
       operationId: next
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room (URL-encoded if it contains spaces)
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Office"
+          example: Living Room
+          x-source: rooms
       responses:
         "200":
           description: Skipped to next track
@@ -378,23 +112,23 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
+                example: success
   /{room}/previous:
     get:
       tags:
         - playback
       summary: Previous track
-      description: Skips to the previous track in the queue for the specified room.
+      description: Goes back to the previous track.
       operationId: previous
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room (URL-encoded if it contains spaces)
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Office"
+          example: Living Room
+          x-source: rooms
       responses:
         "200":
           description: Skipped to previous track
@@ -402,71 +136,23 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
-  /{room}/mute:
-    get:
-      tags:
-        - volume
-      summary: Mute
-      description: Mutes the specified room.
-      operationId: mute
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room (URL-encoded if it contains spaces)
-          schema:
-            type: string
-          example: "Bathroom"
-      responses:
-        "200":
-          description: Room muted
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/unmute:
-    get:
-      tags:
-        - volume
-      summary: Unmute
-      description: Unmutes the specified room.
-      operationId: unmute
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room (URL-encoded if it contains spaces)
-          schema:
-            type: string
-          example: "Bathroom"
-      responses:
-        "200":
-          description: Room unmuted
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
+                example: success
   /{room}/seek/{seconds}:
     get:
       tags:
         - playback
-      summary: Seek to position
-      description: Seeks to the specified position in the current track.
+      summary: Jump to a position
+      description: Moves to this position in the current track, in seconds.
       operationId: seek
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room (URL-encoded if it contains spaces)
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Living Room"
+          example: Living Room
+          x-source: rooms
         - name: seconds
           in: path
           required: true
@@ -481,575 +167,34 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
-  /{room}/favorite/{name}:
-    get:
-      tags:
-        - playback
-      summary: Play a favorite
-      description: >
-        Replaces the current queue with the specified Sonos favorite and starts playback.
-        The name must match a saved favorite exactly (URL-encoded if it contains spaces).
-      operationId: playFavorite
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room (URL-encoded if it contains spaces)
-          schema:
-            type: string
-          example: "Living Room"
-        - name: name
-          in: path
-          required: true
-          description: Name of the Sonos favorite to play
-          schema:
-            type: string
-          example: "Discover Weekly"
-      responses:
-        "200":
-          description: Favorite started playing
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/playlist/{name}:
-    get:
-      tags:
-        - playback
-      summary: Play a playlist
-      description: >
-        Replaces the current queue with the specified Sonos playlist and starts playback.
-        The name must match a saved playlist exactly (URL-encoded if it contains spaces).
-      operationId: playPlaylist
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room (URL-encoded if it contains spaces)
-          schema:
-            type: string
-          example: "Kitchen"
-        - name: name
-          in: path
-          required: true
-          description: Name of the Sonos playlist to play
-          schema:
-            type: string
-          example: "Party Mix"
-      responses:
-        "200":
-          description: Playlist started playing
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/group/{otherRoom}:
-    get:
-      tags:
-        - grouping
-      summary: Group rooms
-      description: >
-        Adds another room to the specified room's group. The other room will
-        start playing the same audio as the target room.
-      operationId: groupRooms
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room to group into (the coordinator)
-          schema:
-            type: string
-          example: "Living Room"
-        - name: otherRoom
-          in: path
-          required: true
-          description: Name of the room to add to the group
-          schema:
-            type: string
-          example: "Kitchen"
-      responses:
-        "200":
-          description: Rooms grouped successfully
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/ungroup:
-    get:
-      tags:
-        - grouping
-      summary: Ungroup a room
-      description: >
-        Removes the specified room from its current group, making it a
-        standalone zone coordinator.
-      operationId: ungroupRoom
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room to remove from its group
-          schema:
-            type: string
-          example: "Kitchen"
-      responses:
-        "200":
-          description: Room ungrouped successfully
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/say/{text}:
-    get:
-      tags:
-        - playback
-      summary: Text-to-Speech
-      description: >
-        Announces the given text on the specified room using the configured
-        TTS provider. Optionally specify language and announce volume.
-      operationId: say
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room to announce on
-          schema:
-            type: string
-          example: "Living Room"
-        - name: text
-          in: path
-          required: true
-          description: Text to speak
-          schema:
-            type: string
-          example: "Dinner is ready"
-        - name: language
-          in: query
-          required: false
-          description: Language code for TTS (e.g. en, de, fr)
-          schema:
-            type: string
-          example: "en"
-        - name: volume
-          in: query
-          required: false
-          description: Announce volume (1-100), reverts after announcement
-          schema:
-            type: integer
-          example: 50
-      responses:
-        "200":
-          description: Announcement played successfully
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/say/{text}/{language}:
-    get:
-      tags:
-        - playback
-      summary: Text-to-Speech with language
-      description: >
-        Announces the given text on the specified room in the specified language.
-      operationId: sayWithLanguage
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room to announce on
-          schema:
-            type: string
-          example: "Living Room"
-        - name: text
-          in: path
-          required: true
-          description: Text to speak
-          schema:
-            type: string
-          example: "Das Essen ist fertig"
-        - name: language
-          in: path
-          required: true
-          description: Language code for TTS
-          schema:
-            type: string
-          example: "de"
-      responses:
-        "200":
-          description: Announcement played successfully
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /sayall/{text}:
-    get:
-      tags:
-        - global
-      summary: Text-to-Speech on all rooms
-      description: >
-        Announces the given text on all discovered rooms simultaneously.
-      operationId: sayAll
-      parameters:
-        - name: text
-          in: path
-          required: true
-          description: Text to speak on all rooms
-          schema:
-            type: string
-          example: "Good morning everyone"
-      responses:
-        "200":
-          description: Announcement played on all rooms
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/clip/{uri}:
-    get:
-      tags:
-        - playback
-      summary: Play audio clip
-      description: >
-        Plays an audio clip on the specified room. The clip URI can be a
-        local file (from /clips/) or an HTTP URL. Playback resumes after the clip.
-      operationId: clip
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room to play the clip on
-          schema:
-            type: string
-          example: "Living Room"
-        - name: uri
-          in: path
-          required: true
-          description: URI of the audio clip (filename from /clips/ or full HTTP URL)
-          schema:
-            type: string
-          example: "doorbell.mp3"
-      responses:
-        "200":
-          description: Clip played successfully
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /clipall/{uri}:
-    get:
-      tags:
-        - global
-      summary: Play audio clip on all rooms
-      description: >
-        Plays an audio clip on all discovered rooms simultaneously.
-      operationId: clipAll
-      parameters:
-        - name: uri
-          in: path
-          required: true
-          description: URI of the audio clip
-          schema:
-            type: string
-          example: "doorbell.mp3"
-      responses:
-        "200":
-          description: Clip played on all rooms
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/tunein/{station}:
-    get:
-      tags:
-        - playback
-      summary: Play TuneIn radio station
-      description: Plays a TuneIn radio station by name or station ID.
-      operationId: tunein
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room
-          schema:
-            type: string
-          example: "Living Room"
-        - name: station
-          in: path
-          required: true
-          description: TuneIn station name or ID (e.g. s]25111)
-          schema:
-            type: string
-          example: "BBC Radio 1"
-      responses:
-        "200":
-          description: Station playing
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/spotify/{uri}:
-    get:
-      tags:
-        - playback
-      summary: Play Spotify content
-      description: Plays a Spotify URI (track, album, playlist, or artist).
-      operationId: spotify
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room
-          schema:
-            type: string
-          example: "Living Room"
-        - name: uri
-          in: path
-          required: true
-          description: Spotify URI (e.g. spotify:track:xxx or spotify:playlist:xxx)
-          schema:
-            type: string
-          example: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"
-      responses:
-        "200":
-          description: Spotify content playing
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/applemusic/{query}:
-    get:
-      tags:
-        - playback
-      summary: Play Apple Music content
-      description: Searches and plays Apple Music content by query.
-      operationId: appleMusic
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room
-          schema:
-            type: string
-          example: "Living Room"
-        - name: query
-          in: path
-          required: true
-          description: Search query for Apple Music
-          schema:
-            type: string
-          example: "Taylor Swift"
-      responses:
-        "200":
-          description: Apple Music content playing
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/amazonmusic/{query}:
-    get:
-      tags:
-        - playback
-      summary: Play Amazon Music content
-      description: Searches and plays Amazon Music content by query.
-      operationId: amazonMusic
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room
-          schema:
-            type: string
-          example: "Living Room"
-        - name: query
-          in: path
-          required: true
-          description: Search query for Amazon Music
-          schema:
-            type: string
-          example: "Chill Vibes"
-      responses:
-        "200":
-          description: Amazon Music content playing
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/bbcsounds/{query}:
-    get:
-      tags:
-        - playback
-      summary: Play BBC Sounds content
-      description: Plays a BBC Sounds station or podcast.
-      operationId: bbcSounds
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room
-          schema:
-            type: string
-          example: "Living Room"
-        - name: query
-          in: path
-          required: true
-          description: BBC Sounds station or podcast name
-          schema:
-            type: string
-          example: "BBC Radio 4"
-      responses:
-        "200":
-          description: BBC Sounds content playing
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/linein:
-    get:
-      tags:
-        - playback
-      summary: Switch to line-in input
-      description: Switches the specified room to its line-in audio input.
-      operationId: linein
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room with line-in
-          schema:
-            type: string
-          example: "Living Room"
-      responses:
-        "200":
-          description: Switched to line-in
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/equalizer/{setting}/{value}:
-    get:
-      tags:
-        - volume
-      summary: Set equalizer
-      description: Adjusts bass, treble, or loudness for the specified room.
-      operationId: equalizer
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room
-          schema:
-            type: string
-          example: "Living Room"
-        - name: setting
-          in: path
-          required: true
-          description: Equalizer setting to adjust
-          schema:
-            type: string
-            enum: [bass, treble, loudness]
-          example: "bass"
-        - name: value
-          in: path
-          required: true
-          description: Value to set (-10 to 10 for bass/treble, on/off for loudness)
-          schema:
-            type: string
-          example: "5"
-      responses:
-        "200":
-          description: Equalizer adjusted
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
-  /{room}/nightmode/{state}:
-    get:
-      tags:
-        - volume
-      summary: Set night mode
-      description: Enables or disables night mode (reduces loud sounds) on a Sonos soundbar.
-      operationId: nightMode
-      parameters:
-        - name: room
-          in: path
-          required: true
-          description: Name of the room (must be a soundbar)
-          schema:
-            type: string
-          example: "Living Room"
-        - name: state
-          in: path
-          required: true
-          description: Night mode state
-          schema:
-            type: string
-            enum: ["on", "off"]
-          example: "on"
-      responses:
-        "200":
-          description: Night mode updated
-          content:
-            application/json:
-              schema:
-                type: string
-                example: "success"
-
+                example: success
   /{room}/repeat/{mode}:
     get:
       tags:
         - playback
-      summary: Set repeat mode
-      description: Sets the repeat mode for the specified room.
+      summary: Set repeat
+      description: Repeats the whole queue, one track or nothing.
       operationId: repeat
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Living Room"
+          example: Living Room
+          x-source: rooms
         - name: mode
           in: path
           required: true
           description: Repeat mode
           schema:
             type: string
-            enum: ["all", "one", "none"]
-          example: "all"
+            enum:
+              - all
+              - one
+              - none
+          example: all
       responses:
         "200":
           description: Repeat mode set
@@ -1057,30 +202,33 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
+                example: success
   /{room}/shuffle/{state}:
     get:
       tags:
         - playback
-      summary: Set shuffle mode
-      description: Enables or disables shuffle for the specified room.
+      summary: Set shuffle
+      description: Plays the queue in random order.
       operationId: shuffle
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Living Room"
+          example: Living Room
+          x-source: rooms
         - name: state
           in: path
           required: true
           description: Shuffle state
           schema:
             type: string
-            enum: ["on", "off"]
+            enum:
+              - "on"
+              - "off"
+              - toggle
           example: "on"
       responses:
         "200":
@@ -1089,30 +237,33 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
+                example: success
   /{room}/crossfade/{state}:
     get:
       tags:
         - playback
-      summary: Set crossfade mode
-      description: Enables or disables crossfade for the specified room.
+      summary: Set crossfade
+      description: Blends one track into the next.
       operationId: crossfade
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Living Room"
+          example: Living Room
+          x-source: rooms
         - name: state
           in: path
           required: true
           description: Crossfade state
           schema:
             type: string
-            enum: ["on", "off"]
+            enum:
+              - "on"
+              - "off"
+              - toggle
           example: "on"
       responses:
         "200":
@@ -1121,23 +272,1054 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
+                example: success
+  /{room}/playpause:
+    get:
+      tags:
+        - playback
+      summary: Toggle play and pause
+      description: Pauses the room if it is playing, otherwise starts it.
+      operationId: playpause
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/sleep/{seconds}:
+    get:
+      tags:
+        - playback
+      summary: Set a sleep timer
+      description: Stops the music after this time. Use off to cancel the timer.
+      operationId: sleepSeconds
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: seconds
+          in: path
+          required: true
+          description: Seconds until the music stops, or off
+          schema:
+            type: string
+          example: "1800"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/volume/{level}:
+    get:
+      tags:
+        - volume
+      summary: Set the volume
+      description: 0 to 100, or a change such as +5 or -10.
+      operationId: setVolume
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: level
+          in: path
+          required: true
+          description: "Volume level: absolute (0-100) or relative (+5, -10)"
+          schema:
+            type: string
+          example: "50"
+      responses:
+        "200":
+          description: Volume set
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /{room}/mute:
+    get:
+      tags:
+        - volume
+      summary: Mute
+      description: Silences the room without stopping the music.
+      operationId: mute
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+      responses:
+        "200":
+          description: Room muted
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /{room}/unmute:
+    get:
+      tags:
+        - volume
+      summary: Unmute
+      description: Turns the sound back on.
+      operationId: unmute
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+      responses:
+        "200":
+          description: Room unmuted
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /{room}/nightmode/{state}:
+    get:
+      tags:
+        - volume
+      summary: Set night mode
+      description: Softens loud sounds. Only for home theater speakers.
+      operationId: nightMode
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: state
+          in: path
+          required: true
+          description: Night mode state
+          schema:
+            type: string
+            enum:
+              - "on"
+              - "off"
+              - toggle
+          example: "on"
+      responses:
+        "200":
+          description: Night mode updated
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /{room}/groupvolume/{level}:
+    get:
+      tags:
+        - volume
+      summary: Set the volume of the whole group
+      description: Changes the volume of all rooms grouped with this one.
+      operationId: groupvolumeLevel
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: level
+          in: path
+          required: true
+          description: 0 to 100, or a change such as +5 or -5
+          schema:
+            type: string
+          example: "25"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/togglemute:
+    get:
+      tags:
+        - volume
+      summary: Toggle mute
+      description: Mutes the room, or unmutes it if it is muted.
+      operationId: togglemute
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/bass/{level}:
+    get:
+      tags:
+        - volume
+      summary: Set the bass
+      description: Changes the bass of the room.
+      operationId: bassLevel
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: level
+          in: path
+          required: true
+          description: Bass level, -10 to 10
+          schema:
+            type: integer
+            minimum: -10
+            maximum: 10
+          example: "2"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/treble/{level}:
+    get:
+      tags:
+        - volume
+      summary: Set the treble
+      description: Changes the treble of the room.
+      operationId: trebleLevel
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: level
+          in: path
+          required: true
+          description: Treble level, -10 to 10
+          schema:
+            type: integer
+            minimum: -10
+            maximum: 10
+          example: "2"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/speechenhancement/{state}:
+    get:
+      tags:
+        - volume
+      summary: Set speech enhancement
+      description: Makes voices clearer. Only for home theater speakers.
+      operationId: speechenhancementState
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: state
+          in: path
+          required: true
+          description: New state
+          schema:
+            type: string
+            enum:
+              - "on"
+              - "off"
+              - toggle
+          example: "on"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/favorite/{name}:
+    get:
+      tags:
+        - music
+      summary: Play a favorite
+      description: Replaces the queue with a Sonos favorite and starts it.
+      operationId: playFavorite
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: name
+          in: path
+          required: true
+          description: Name of the Sonos favorite to play
+          schema:
+            type: string
+          example: Discover Weekly
+          x-source: favorites
+      responses:
+        "200":
+          description: Favorite started playing
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /{room}/playlist/{name}:
+    get:
+      tags:
+        - music
+      summary: Play a playlist
+      description: Replaces the queue with a Sonos playlist and starts it.
+      operationId: playPlaylist
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: name
+          in: path
+          required: true
+          description: Name of the Sonos playlist to play
+          schema:
+            type: string
+          example: Party Mix
+          x-source: playlists
+      responses:
+        "200":
+          description: Playlist started playing
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /{room}/linein:
+    get:
+      tags:
+        - music
+      summary: Play line-in
+      description: Plays the audio input of this speaker.
+      operationId: linein
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+      responses:
+        "200":
+          description: Switched to line-in
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /{room}/spotify/{action}/{uri}:
+    get:
+      tags:
+        - music
+      summary: Play from Spotify
+      description: Plays or queues a Spotify track, album, artist or playlist.
+      operationId: spotifyActionUri
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: action
+          in: path
+          required: true
+          description: now plays immediately, next plays after the current track, queue adds to the end
+          schema:
+            type: string
+            enum:
+              - now
+              - next
+              - queue
+          example: now
+        - name: uri
+          in: path
+          required: true
+          description: Spotify URI
+          schema:
+            type: string
+          example: spotify:track:4LI1ykYGFCcXPWkrpcU7hn
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/applemusic/{action}/{id}:
+    get:
+      tags:
+        - music
+      summary: Play from Apple Music
+      description: Plays or queues an Apple Music song, album or playlist.
+      operationId: applemusicActionId
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: action
+          in: path
+          required: true
+          description: now plays immediately, next plays after the current track, queue adds to the end
+          schema:
+            type: string
+            enum:
+              - now
+              - next
+              - queue
+          example: now
+        - name: id
+          in: path
+          required: true
+          description: Type and ID, separated by a colon
+          schema:
+            type: string
+          example: song:355363490
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/amazonmusic/{action}/{id}:
+    get:
+      tags:
+        - music
+      summary: Play from Amazon Music
+      description: Plays or queues an Amazon Music song or album.
+      operationId: amazonmusicActionId
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: action
+          in: path
+          required: true
+          description: now plays immediately, next plays after the current track, queue adds to the end
+          schema:
+            type: string
+            enum:
+              - now
+              - next
+              - queue
+          example: now
+        - name: id
+          in: path
+          required: true
+          description: Type and ID, separated by a colon
+          schema:
+            type: string
+          example: song:B009C7ZG38
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/tunein/{action}/{station}:
+    get:
+      tags:
+        - music
+      summary: Play a TuneIn station
+      description: Plays a radio station by its TuneIn ID.
+      operationId: tuneinActionStation
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: action
+          in: path
+          required: true
+          description: play starts the station, set only selects it
+          schema:
+            type: string
+            enum:
+              - play
+              - set
+          example: play
+        - name: station
+          in: path
+          required: true
+          description: TuneIn station ID, digits only
+          schema:
+            type: string
+          example: "8007"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/bbcsounds/{action}/{station}:
+    get:
+      tags:
+        - music
+      summary: Play a BBC Sounds station
+      description: Plays a BBC radio station.
+      operationId: bbcsoundsActionStation
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: action
+          in: path
+          required: true
+          description: play starts the station, set only selects it
+          schema:
+            type: string
+            enum:
+              - play
+              - set
+          example: play
+        - name: station
+          in: path
+          required: true
+          description: BBC station code
+          schema:
+            type: string
+          example: bbc_radio_fourfm
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/say/{text}:
+    get:
+      tags:
+        - announcements
+      summary: Speak a text
+      description: Speaks the text in one room, then continues the music.
+      operationId: sayText
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: text
+          in: path
+          required: true
+          description: Text to speak
+          schema:
+            type: string
+          example: Dinner is ready
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/say/{text}/{language}/{volume}:
+    get:
+      tags:
+        - announcements
+      summary: Speak a text with language and volume
+      description: Speaks the text in one room with the given voice language and volume.
+      operationId: sayTextLanguageVolume
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: text
+          in: path
+          required: true
+          description: Text to speak
+          schema:
+            type: string
+          example: Dinner is ready
+        - name: language
+          in: path
+          required: true
+          description: Language code of the voice, such as en or de
+          schema:
+            type: string
+          example: en
+        - name: volume
+          in: path
+          required: true
+          description: Volume for the announcement, 0 to 100
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+          example: "40"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /sayall/{text}:
+    get:
+      tags:
+        - announcements
+      summary: Speak a text in all rooms
+      description: Speaks the text in every room, then continues the music.
+      operationId: sayallText
+      parameters:
+        - name: text
+          in: path
+          required: true
+          description: Text to speak
+          schema:
+            type: string
+          example: Dinner is ready
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /sayall/{text}/{language}/{volume}:
+    get:
+      tags:
+        - announcements
+      summary: Speak a text in all rooms with language and volume
+      description: Speaks the text in every room with the given voice language and volume.
+      operationId: sayallTextLanguageVolume
+      parameters:
+        - name: text
+          in: path
+          required: true
+          description: Text to speak
+          schema:
+            type: string
+          example: Dinner is ready
+        - name: language
+          in: path
+          required: true
+          description: Language code of the voice, such as en or de
+          schema:
+            type: string
+          example: en
+        - name: volume
+          in: path
+          required: true
+          description: Volume for the announcement, 0 to 100
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+          example: "40"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/clip/{file}:
+    get:
+      tags:
+        - announcements
+      summary: Play a clip
+      description: Plays a sound file from the clips folder in one room, then continues the music.
+      operationId: clipFile
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: file
+          in: path
+          required: true
+          description: Name of a file in the clips folder
+          schema:
+            type: string
+          example: doorbell.mp3
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/clip/{file}/{volume}:
+    get:
+      tags:
+        - announcements
+      summary: Play a clip with volume
+      description: Plays a sound file from the clips folder at the given volume.
+      operationId: clipFileVolume
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: file
+          in: path
+          required: true
+          description: Name of a file in the clips folder
+          schema:
+            type: string
+          example: doorbell.mp3
+        - name: volume
+          in: path
+          required: true
+          description: Volume for the announcement, 0 to 100
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+          example: "40"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /clipall/{file}:
+    get:
+      tags:
+        - announcements
+      summary: Play a clip in all rooms
+      description: Plays a sound file from the clips folder in every room, then continues the music.
+      operationId: clipallFile
+      parameters:
+        - name: file
+          in: path
+          required: true
+          description: Name of a file in the clips folder
+          schema:
+            type: string
+          example: doorbell.mp3
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/ungroup:
+    get:
+      tags:
+        - grouping
+      summary: Leave the group
+      description: The room plays on its own again.
+      operationId: ungroupRoom
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+      responses:
+        "200":
+          description: Room ungrouped successfully
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /{room}/join/{otherRoom}:
+    get:
+      tags:
+        - grouping
+      summary: Join another room
+      description: The room joins the group of the other room and plays the same music.
+      operationId: joinOtherRoom
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: otherRoom
+          in: path
+          required: true
+          description: Room to join
+          schema:
+            type: string
+          example: Kitchen
+          x-source: rooms
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/add/{otherRoom}:
+    get:
+      tags:
+        - grouping
+      summary: Add another room
+      description: Adds the other room to the group of this room.
+      operationId: addOtherRoom
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: otherRoom
+          in: path
+          required: true
+          description: Room to add
+          schema:
+            type: string
+          example: Kitchen
+          x-source: rooms
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /{room}/queue:
+    get:
+      tags:
+        - queue
+      summary: Show the queue
+      description: Lists the tracks in the queue.
+      operationId: getQueue
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+      responses:
+        "200":
+          description: Array of tracks in the queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Track"
   /{room}/clearqueue:
     get:
       tags:
         - queue
       summary: Clear the queue
-      description: Removes all tracks from the queue of the specified room.
+      description: Removes all tracks from the queue.
       operationId: clearQueue
       parameters:
         - name: room
           in: path
           required: true
-          description: Name of the room
+          description: Room name as shown in the Sonos app
           schema:
             type: string
-          example: "Living Room"
+          example: Living Room
+          x-source: rooms
       responses:
         "200":
           description: Queue cleared
@@ -1145,25 +1327,238 @@ paths:
             application/json:
               schema:
                 type: string
-                example: "success"
-
-  /services:
+                example: success
+  /{room}/trackseek/{track}:
+    get:
+      tags:
+        - queue
+      summary: Jump to a track in the queue
+      description: Plays the track at this position in the queue.
+      operationId: trackseekTrack
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+        - name: track
+          in: path
+          required: true
+          description: Position in the queue, starting at 1
+          schema:
+            type: integer
+            minimum: 1
+          example: "3"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+  /lockvolumes:
+    get:
+      tags:
+        - global
+      summary: Lock all volumes
+      description: Keeps every room at its current volume until you unlock it.
+      operationId: lockVolumes
+      responses:
+        "200":
+          description: Volumes locked successfully
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /unlockvolumes:
+    get:
+      tags:
+        - global
+      summary: Unlock all volumes
+      description: Allows volume changes again.
+      operationId: unlockVolumes
+      responses:
+        "200":
+          description: Volumes unlocked successfully
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /pauseall:
+    get:
+      tags:
+        - global
+      summary: Pause all rooms
+      description: Pauses every room that is playing.
+      operationId: pauseAll
+      responses:
+        "200":
+          description: All zones paused
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /resumeall:
+    get:
+      tags:
+        - global
+      summary: Resume all rooms
+      description: Continues the rooms that Pause all rooms stopped.
+      operationId: resumeAll
+      responses:
+        "200":
+          description: All zones resumed
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /reindex:
+    get:
+      tags:
+        - global
+      summary: Update the music library
+      description: Scans your shared music folders for changes.
+      operationId: reindex
+      responses:
+        "200":
+          description: Reindex started
+          content:
+            application/json:
+              schema:
+                type: string
+                example: success
+  /preset/{preset}:
+    get:
+      tags:
+        - global
+      summary: Apply a preset
+      description: >-
+        Applies a preset from the presets folder. An unknown name returns the list of available
+        presets.
+      operationId: applyPreset
+      parameters:
+        - name: preset
+          in: path
+          required: true
+          description: Name of the preset to apply
+          schema:
+            type: string
+          example: movie-night
+      responses:
+        "200":
+          description: Preset applied or list of available presets
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+  /zones:
     get:
       tags:
         - info
-      summary: List available music services
-      description: Returns a list of music services available on the Sonos system.
-      operationId: services
+      summary: Show all rooms
+      description: Lists every room with its group, track and volume.
+      operationId: getZones
       responses:
         "200":
-          description: List of music services
+          description: An array of zone objects
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  type: object
-
+                  $ref: "#/components/schemas/Zone"
+  /favorites:
+    get:
+      tags:
+        - info
+      summary: Show favorites
+      description: Lists your Sonos favorites.
+      operationId: getFavorites
+      responses:
+        "200":
+          description: An array of favorite names
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                example:
+                  - Discover Weekly
+                  - Chill Vibes
+                  - Morning Jazz
+  /playlists:
+    get:
+      tags:
+        - info
+      summary: Show playlists
+      description: Lists your Sonos playlists.
+      operationId: getPlaylists
+      responses:
+        "200":
+          description: An array of playlist names
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                example:
+                  - Party Mix
+                  - Relaxation
+                  - Workout
+  /{room}/state:
+    get:
+      tags:
+        - info
+      summary: Show the room state
+      description: Current track, volume and play mode.
+      operationId: getPlayerState
+      parameters:
+        - name: room
+          in: path
+          required: true
+          description: Room name as shown in the Sonos app
+          schema:
+            type: string
+          example: Living Room
+          x-source: rooms
+      responses:
+        "200":
+          description: Current player state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerState"
+  /services/all:
+    get:
+      tags:
+        - info
+      summary: Show music services
+      description: Lists the music services Sonos offers, with their IDs.
+      operationId: servicesAll
+      responses:
+        "200":
+          description: Services by name
+          content:
+            application/json:
+              schema:
+                type: object
 components:
   schemas:
     Zone:
@@ -1173,7 +1568,7 @@ components:
         uuid:
           type: string
           description: Unique identifier for the zone
-          example: "RINCON_5CAAFDA47B4A01400"
+          example: RINCON_5CAAFDA47B4A01400
         coordinator:
           $ref: "#/components/schemas/Player"
         members:
@@ -1185,7 +1580,6 @@ components:
         - uuid
         - coordinator
         - members
-
     Player:
       type: object
       description: A Sonos player (speaker) with its current state
@@ -1193,7 +1587,7 @@ components:
         uuid:
           type: string
           description: Unique identifier for the player
-          example: "RINCON_5CAAFDA47B4A01400"
+          example: RINCON_5CAAFDA47B4A01400
         state:
           $ref: "#/components/schemas/PlayerState"
         playMode:
@@ -1201,17 +1595,17 @@ components:
         roomName:
           type: string
           description: Human-readable name of the room
-          example: "Living Room"
+          example: Living Room
         coordinator:
           type: string
           description: UUID of the zone coordinator this player belongs to
-          example: "RINCON_5CAAFDA47B4A01400"
+          example: RINCON_5CAAFDA47B4A01400
         groupState:
           $ref: "#/components/schemas/GroupState"
         baseUrl:
           type: string
           description: Base URL for direct communication with this player
-          example: "http://192.168.1.100:1400"
+          example: http://192.168.1.100:1400
       required:
         - uuid
         - state
@@ -1220,7 +1614,6 @@ components:
         - coordinator
         - groupState
         - baseUrl
-
     PlayerState:
       type: object
       description: Current playback state of a player
@@ -1256,7 +1649,7 @@ components:
             - PLAYING
             - PAUSED_PLAYBACK
             - STOPPED
-          example: "PLAYING"
+          example: PLAYING
         playerState:
           type: string
           description: Playback state of the individual player (deprecated alias for playbackState)
@@ -1264,7 +1657,7 @@ components:
             - PLAYING
             - PAUSED_PLAYBACK
             - STOPPED
-          example: "PLAYING"
+          example: PLAYING
         playbackState:
           type: string
           description: Current playback state of the player
@@ -1273,7 +1666,7 @@ components:
             - PAUSED_PLAYBACK
             - STOPPED
             - TRANSITIONING
-          example: "PLAYING"
+          example: PLAYING
       required:
         - currentTrack
         - nextTrack
@@ -1283,7 +1676,6 @@ components:
         - elapsedTime
         - elapsedTimeFormatted
         - playbackState
-
     Track:
       type: object
       description: Information about a music track
@@ -1291,19 +1683,19 @@ components:
         artist:
           type: string
           description: Name of the artist
-          example: "Daft Punk"
+          example: Daft Punk
         title:
           type: string
           description: Title of the track
-          example: "Get Lucky"
+          example: Get Lucky
         album:
           type: string
           description: Name of the album
-          example: "Random Access Memories"
+          example: Random Access Memories
         albumArtURI:
           type: string
           description: URI to the album artwork image
-          example: "/getaa?s=1&u=x-sonos-spotify:spotify:track:2Foc5Q5nqNiosCNqttzHof"
+          example: /getaa?s=1&u=x-sonos-spotify:spotify:track:2Foc5Q5nqNiosCNqttzHof
         duration:
           type: integer
           description: Track duration in seconds
@@ -1311,7 +1703,7 @@ components:
         uri:
           type: string
           description: URI used by Sonos to identify the track
-          example: "x-sonos-spotify:spotify:track:2Foc5Q5nqNiosCNqttzHof"
+          example: x-sonos-spotify:spotify:track:2Foc5Q5nqNiosCNqttzHof
       required:
         - artist
         - title
@@ -1319,7 +1711,6 @@ components:
         - albumArtURI
         - duration
         - uri
-
     PlayMode:
       type: object
       description: Current play mode settings
@@ -1335,7 +1726,7 @@ components:
             - all
             - one
             - none
-          example: "none"
+          example: none
         crossfade:
           type: boolean
           description: Whether crossfade is enabled
@@ -1344,7 +1735,6 @@ components:
         - shuffle
         - repeat
         - crossfade
-
     GroupState:
       type: object
       description: Volume and mute state for the entire group

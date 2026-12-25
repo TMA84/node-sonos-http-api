@@ -55,20 +55,16 @@ describe('Legacy removal smoke tests', () => {
     }
   });
 
-  describe('Swagger UI vendored files are present (Requirement 2.1)', () => {
-    const swaggerUiDir = path.join(staticDir, 'docs', 'swagger-ui');
+  describe('Swagger UI is replaced by our own API console', () => {
+    it('no Swagger UI files are left', () => {
+      expect(fs.existsSync(path.join(staticDir, 'docs', 'swagger-ui'))).toBe(false);
+      expect(fs.readFileSync(path.join(staticDir, 'docs', 'index.html'), 'utf-8')).not.toMatch(/swagger/i);
+    });
 
-    const requiredFiles = [
-      'swagger-ui-bundle.js',
-      'swagger-ui-standalone-preset.js',
-      'swagger-ui.css',
-    ];
-
-    for (const file of requiredFiles) {
-      it(`swagger-ui/${file} exists`, () => {
-        expect(fs.existsSync(path.join(swaggerUiDir, file))).toBe(true);
+    it.each(['js/console.js', 'js/vendor/js-yaml.min.js', 'fonts/familjen-grotesk.woff2', 'fonts/OFL.txt'])(
+      '%s exists', (file) => {
+        expect(fs.existsSync(path.join(staticDir, file))).toBe(true);
       });
-    }
   });
 
   describe('OpenAPI spec exists and is valid YAML (Requirement 6.2)', () => {
