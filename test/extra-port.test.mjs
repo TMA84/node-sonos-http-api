@@ -55,6 +55,8 @@ describe('additional http port', () => {
     await logged(/also listening on/);
     const res = await fetch(`http://127.0.0.1:${port}/health`);
     expect(res.status).toBe(200);
+    // Home Assistant Ingress can send a doubled leading slash
+    expect((await fetch(`http://127.0.0.1:${port}//health`)).status).toBe(200);
   }, 15000);
 
   it('keeps running when the configured port is taken', async () => {

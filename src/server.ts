@@ -19,6 +19,10 @@ const api = new HttpAPI(discovery, settings);
 await api.init();
 
 const requestHandler = (req: IncomingMessage, res: ServerResponse): void => {
+  // Ingress can produce addresses such as //zones. Without this, the empty first
+  // segment is taken for a room name.
+  req.url = (req.url || '/').replace(/^\/{2,}/, '/');
+
   // Health check bypasses authentication and static serving
   if (req.url === '/health') {
     healthHandler(req, res, discovery);

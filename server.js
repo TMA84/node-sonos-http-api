@@ -28,6 +28,10 @@ var requestHandler = function (req, res) {
     req.url = req.url.replace(/^\/api\/hassio_ingress\/[^/]+/, '') || '/';
   }
 
+  // Ingress can produce addresses such as //zones. Without this, the empty first
+  // segment is taken for a room name.
+  req.url = req.url.replace(/^\/{2,}/, '/');
+
   // Health check endpoint for HA watchdog
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
